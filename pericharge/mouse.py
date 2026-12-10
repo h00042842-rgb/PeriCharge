@@ -75,9 +75,17 @@ def parse_battery_report(
     return data[3]
 
 
-def stable_percent(samples: list[int] | tuple[int, ...]) -> tuple[int, int] | None:
+def stable_percent(samples: list[int | None] | tuple[int | None, ...]) -> tuple[int, int] | None:
     """Require two matching valid samples; returns (level, agreement count)."""
-    valid = [int(value) for value in samples if 0 <= int(value) <= 100]
+    valid: list[int] = []
+    for value in samples:
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if 0 <= parsed <= 100:
+            valid.append(parsed)
+
     if len(valid) < BATTERY_SAMPLE_QUORUM:
         return None
 
