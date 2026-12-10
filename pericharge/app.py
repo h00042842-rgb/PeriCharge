@@ -107,10 +107,10 @@ class MainWindow(QMainWindow):
             self.show()
 
     def _build_ui(self) -> None:
-        self.setWindowTitle("PeriCharge")
+        self.setWindowTitle("PeriCharge — Redragon M602-KS")
         self.setWindowIcon(create_app_icon())
-        self.setMinimumSize(430, 300)
-        self.resize(500, 350)
+        self.setMinimumSize(430, 230)
+        self.resize(500, 290)
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -119,7 +119,7 @@ class MainWindow(QMainWindow):
 
         heading = QLabel("PeriCharge")
         heading.setStyleSheet("font-size: 23px; font-weight: 700;")
-        subtitle = QLabel("Мониторинг заряда беспроводных устройств")
+        subtitle = QLabel("Мониторинг заряда Redragon M602-KS")
         subtitle.setStyleSheet("color: #777; font-size: 12px;")
         layout.addWidget(heading)
         layout.addWidget(subtitle)
@@ -142,22 +142,6 @@ class MainWindow(QMainWindow):
         self.mouse_detail.setStyleSheet("color: #777; border: none;")
         mouse_layout.addWidget(self.mouse_detail)
         layout.addWidget(mouse_card)
-
-        headphones_card = QFrame()
-        headphones_card.setFrameShape(QFrame.Shape.StyledPanel)
-        headphones_card.setStyleSheet("QFrame { border: 1px solid #bdbdbd; border-radius: 9px; }")
-        headphones_layout = QVBoxLayout(headphones_card)
-        headphones_layout.setContentsMargins(16, 13, 16, 13)
-        headphones_title = QLabel("Беспроводные наушники")
-        headphones_title.setStyleSheet("font-size: 14px; font-weight: 600; border: none;")
-        self.headphones_detail = QLabel(
-            "Адаптер наушников будет подключён после уточнения модели и USB-приёмника."
-        )
-        self.headphones_detail.setWordWrap(True)
-        self.headphones_detail.setStyleSheet("color: #777; border: none;")
-        headphones_layout.addWidget(headphones_title)
-        headphones_layout.addWidget(self.headphones_detail)
-        layout.addWidget(headphones_card)
 
         self.autostart_checkbox = QCheckBox("Автоматический запуск при старте системы")
         layout.addWidget(self.autostart_checkbox)
