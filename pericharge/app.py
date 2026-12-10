@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import logging
+import os
 import sys
 import threading
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from dataclasses import dataclass
 
 from PySide6.QtCore import QSettings, Qt, QThread, Signal
@@ -28,6 +32,26 @@ from .autostart import is_autostart_enabled, set_autostart
 from .mouse import read_m602ks_battery
 
 POLL_INTERVAL_SECONDS = 45
+LOGGER = logging.getLogger(__name__)
+
+
+def configure_logging() -> None:
+    """Write a small rotating diagnostic log without requiring a console window."""
+    try:
+        log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PeriCharge" / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        handler = RotatingFileHandler(
+            log_dir / "PeriCharge.log", maxBytes=512_000, backupCount=2, encoding="utf-8"
+        )
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+            handlers=[handler],
+            force=True,
+        )
+    except OSError:
+        # Diagnostics must never prevent the battery monitor from starting.
+        logging.basicConfig(level=logging.WARNING)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +83,11 @@ class BatteryWorker(QThread):
                 reading = read_m602ks_battery()
                 if reading is not None:
                     self._last_percent = reading.percent
+                    LOGGER.info(
+                        "UI accepted confirmed battery value %d%% from %d matching samples",
+                        reading.percent,
+                        reading.confirmed_samples,
+                    )
                     status = MouseStatus(
                         percent=reading.percent,
                         charging=reading.charging,
@@ -71,7 +100,7 @@ class BatteryWorker(QThread):
                         percent=self._last_percent,
                         fresh=False,
                         detected=False,
-                        error="Нет ответа от USB-приёмника",
+                        error="Мышь спит, приёмник не ответил или показание не прошло проверку совпадения.",
                     )
             except Exception as exc:  # Keep the UI alive if the USB reader fails.
                 status = MouseStatus(
@@ -199,7 +228,7 @@ class MainWindow(QMainWindow):
                     detail = "Подключена по радиоканалу 2.4 GHz"
                 tooltip_state = "Актуальное значение"
             else:
-                detail = "Последнее полученное значение; мышь или приёмник не ответили"
+                detail = "Последнее подтверждённое значение; новый ответ не прошёл проверку"
                 tooltip_state = "Последнее значение"
             self.mouse_detail.setText(detail)
             tooltip = f"PeriCharge\nRedragon M602-KS: {status.percent}%\n{tooltip_state}"
@@ -269,6 +298,8 @@ def main() -> int:
     parser.add_argument("--minimized", action="store_true")
     args, qt_args = parser.parse_known_args()
 
+    configure_logging()
+    LOGGER.info("Starting PeriCharge %s", __version__)
     app = QApplication([sys.argv[0], *qt_args])
     app.setApplicationName("PeriCharge")
     app.setOrganizationName("MrBrein")
@@ -283,4 +314,6 @@ def main() -> int:
         return 2
 
     window = MainWindow(start_minimized=args.minimized)
-    return app.exec()
+    exit_code = app.exec()
+    LOGGER.info("PeriCharge stopped with exit code %d", exit_code)
+    return exit_code
