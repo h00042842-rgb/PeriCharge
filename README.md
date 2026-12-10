@@ -5,27 +5,25 @@ Windows desktop and system-tray application for monitoring the battery level of 
 ## Features
 
 - Reads the Redragon M602-KS battery percentage.
-- Shows the last confirmed percentage in the Windows system-tray tooltip.
-- Polls the receiver every 45 seconds.
-- Checks the mouse link state before querying battery. This avoids presenting the receiver's cached battery value while the mouse is asleep or switched off.
-- Takes three battery samples and accepts a new percentage only when at least two valid responses agree.
+- Checks the mouse link state before querying battery, so cached receiver values are not shown while the mouse is asleep or switched off.
+- Takes five battery samples per poll and uses the median of a cluster of at least three readings within ±2 percentage points.
+- Applies a second median filter over the last three successful polling cycles to suppress short-term percentage jitter without forcing the battery value to move only downward.
+- Remembers the last HID path that completed a successful exchange and tries it first on later polls. This avoids repeatedly trying other HID paths that reject Feature Report writes.
 - Keeps the last confirmed percentage visible when the mouse sleeps, the receiver does not answer, or samples disagree.
+- Polls every 45 seconds; each Feature Report exchange waits 100 ms for the receiver.
+- Shows the stabilized percentage in the Windows system-tray tooltip.
 - Closing the main window hides the app in the tray; the tray menu provides Open, Settings, and Exit.
 - Optional per-user Windows startup registration under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; no administrator rights required.
-- Starts hidden in the tray when launched from Windows startup.
-- Uses read-only HID status queries. It does not change DPI, lighting, button mappings, or other mouse settings.
+- Read-only communication. DPI, lighting, button mappings, and other mouse settings are not modified.
 
 ## Redragon M602-KS protocol
 
 - USB VID/PID: `258A:002F`
 - HID collection: usage page `FF00`, usage `0001`, interface `1`
-- Feature report size: exactly 8 bytes
-- Link request: `05 80 00 00 00 00 00 00`; response byte 2 = `01` means linked/awake, `00` means asleep/off.
-- Battery request: `05 90 00 00 00 00 00 00`; response `05 90 11 <percent> ...`.
-- The application waits 100 ms after each feature request and requires two matching battery samples out of three.
-- Cable state `10` is not treated as a wireless percentage response.
-
-The link-check and battery exchange were cross-checked against an implementation whose M602-KS receiver was tested by its contributor, as well as SinoWealth receiver protocol notes. The protocol still needs final confirmation on the owner's physical mouse.
+- Feature report size: 8 bytes
+- Link check: `05 80`; response byte 2 = `01` means linked/awake, `00` means asleep/off.
+- Battery request: `05 90 00 00 00 00 00 00`; wireless response: `05 90 11 <percent> ...`.
+- Cable state `10` is not interpreted as wireless percentage.
 
 ## Diagnostics
 
@@ -35,7 +33,7 @@ A rotating log is saved to:
 %LOCALAPPDATA%\PeriCharge\logs\PeriCharge.log
 ```
 
-The log records link-check results, raw rejected feature responses, battery samples, and accepted readings. It is useful if the receiver produces another inconsistent response.
+It records a short hashed label for each HID path (not the raw path or serial number), failed candidate exchanges, sample sets, and both the per-poll median and the three-cycle median.
 
 ## Build
 

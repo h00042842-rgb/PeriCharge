@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from . import __version__
 from .autostart import is_autostart_enabled, set_autostart
-from .mouse import read_m602ks_battery
+from .mouse import BatteryStabilizer, read_m602ks_battery
 
 POLL_INTERVAL_SECONDS = 45
 LOGGER = logging.getLogger(__name__)
@@ -72,6 +72,7 @@ class BatteryWorker(QThread):
         self.interval = interval
         self._stop_event = threading.Event()
         self._last_percent: int | None = None
+        self._stabilizer = BatteryStabilizer()
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -82,14 +83,17 @@ class BatteryWorker(QThread):
             try:
                 reading = read_m602ks_battery()
                 if reading is not None:
-                    self._last_percent = reading.percent
+                    self._last_percent = self._stabilizer.update(reading.percent)
                     LOGGER.info(
-                        "UI accepted confirmed battery value %d%% from %d matching samples",
+                        "UI accepted battery: cycle median=%d%%; 3-cycle median=%d%%; inliers=%d/%d; raw=%s",
                         reading.percent,
+                        self._last_percent,
                         reading.confirmed_samples,
+                        len(reading.sample_values),
+                        reading.sample_values,
                     )
                     status = MouseStatus(
-                        percent=reading.percent,
+                        percent=self._last_percent,
                         charging=reading.charging,
                         fresh=True,
                         detected=True,
@@ -226,7 +230,7 @@ class MainWindow(QMainWindow):
                     detail = "Подключена кабелем; заряд 100%"
                 else:
                     detail = "Подключена по радиоканалу 2.4 GHz"
-                tooltip_state = "Актуальное значение"
+                tooltip_state = "Подтверждённое значение · медиана 3 циклов"
             else:
                 detail = "Последнее подтверждённое значение; новый ответ не прошёл проверку"
                 tooltip_state = "Последнее значение"
