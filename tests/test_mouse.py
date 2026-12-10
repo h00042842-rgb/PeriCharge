@@ -56,6 +56,7 @@ def test_three_cycle_median_suppresses_single_poll_jump_but_tracks_sustained_cha
     assert filter_.update(69) == 70
     assert filter_.update(71) == 70
     assert filter_.update(68) == 69
+    assert filter_.update(68) == 68
     assert filter_.history == (71, 68, 68)
 
 
