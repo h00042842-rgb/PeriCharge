@@ -32,7 +32,7 @@ jobs:
       - name: Build standalone EXE
         run: >-
           python -m PyInstaller --noconfirm --clean --onefile --windowed
-          --name PeriCharge --collect-all hid --collect-all PySide6 main.py
+          --name PeriCharge --collect-all hid main.py
 
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
