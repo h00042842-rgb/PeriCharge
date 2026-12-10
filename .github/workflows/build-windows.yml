@@ -1,0 +1,43 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" pyinstaller
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build standalone EXE
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name PeriCharge --collect-all hid --collect-all PySide6 main.py
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeriCharge-Windows-x64
+          path: dist/PeriCharge.exe
+          if-no-files-found: error
+          retention-days: 30
