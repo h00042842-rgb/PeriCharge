@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import __version__
-from .autostart import is_autostart_enabled, set_autostart
+from .autostart import repair_autostart_if_registered, set_autostart
 from .mouse import BatteryStabilizer, read_m602ks_battery
 
 POLL_INTERVAL_SECONDS = 45
@@ -132,7 +132,13 @@ class MainWindow(QMainWindow):
         self.worker.updated.connect(self._on_mouse_update)
         self.worker.start()
 
-        self.autostart_checkbox.setChecked(is_autostart_enabled())
+        try:
+            autostart_enabled = repair_autostart_if_registered()
+            LOGGER.info("Autostart registry entry checked/repaired: %s", autostart_enabled)
+        except OSError:
+            autostart_enabled = False
+            LOGGER.exception("Could not verify or repair the Windows autostart entry")
+        self.autostart_checkbox.setChecked(autostart_enabled)
         self.autostart_checkbox.toggled.connect(self._on_autostart_toggled)
         if start_minimized:
             self.hide()

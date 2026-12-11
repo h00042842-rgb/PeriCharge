@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build PeriCharge for Windows
 
 on:
   push:
@@ -34,10 +34,33 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile --windowed
           --name PeriCharge --collect-all hid main.py
 
-      - name: Upload EXE artifact
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler not found: $iscc"
+          }
+          & $iscc 'installer\PeriCharge.iss'
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Upload portable EXE
         uses: actions/upload-artifact@v4
         with:
-          name: PeriCharge-Windows-x64
+          name: PeriCharge-Portable-Windows-x64
           path: dist/PeriCharge.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeriCharge-Installer-Windows-x64
+          path: dist/PeriCharge-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
