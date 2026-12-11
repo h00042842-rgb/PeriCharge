@@ -3,10 +3,9 @@
 #define AppVersion "0.4.0"
 #define AppPublisher "MrBrein"
 #define AppExeName "PeriCharge.exe"
-#define AppIdValue "55F2E7C8-6F41-4C82-A2A4-AFD35C129F19"
 
 [Setup]
-AppId={{#AppIdValue}
+AppId={{55F2E7C8-6F41-4C82-A2A4-AFD35C129F19}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -17,7 +16,7 @@ AppUpdatesURL=https://github.com/h00042842-rgb/PeriCharge
 DefaultDirName={localappdata}\Programs\PeriCharge
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-OutputDir={#SourcePath}\..\dist
+OutputDir=..\dist
 OutputBaseFilename=PeriCharge-Setup-x64
 SetupLogging=yes
 UninstallDisplayName={#AppName}
@@ -29,8 +28,8 @@ UsePreviousAppDir=yes
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
-VersionInfoVersion={#AppVersion}.0
-VersionInfoProductVersion={#AppVersion}
+VersionInfoVersion=0.4.0.0
+VersionInfoProductVersion=0.4.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription=PeriCharge installer
 VersionInfoProductName={#AppName}
@@ -43,7 +42,7 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Name: "autostart"; Description: "Запускать PeriCharge при входе в Windows"; GroupDescription: "Дополнительные параметры:"; Flags: unchecked
 
 [Files]
-Source: "{#SourcePath}\..\dist\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\PeriCharge"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
@@ -57,6 +56,9 @@ const
   PeriChargeRunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   PeriChargeRunValue = 'PeriCharge';
 
+var
+  AutostartTaskInitialized: Boolean;
+
 function IsAutostartRegistered(): Boolean;
 var
   ExistingCommand: String;
@@ -64,11 +66,17 @@ begin
   Result := RegQueryStringValue(HKCU, PeriChargeRunKey, PeriChargeRunValue, ExistingCommand);
 end;
 
-procedure InitializeWizard();
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Index: Integer;
 begin
-  { Task index 0 is the Desktop shortcut; index 1 is the autostart option. }
-  if WizardForm.TasksList.Items.Count > 1 then
-    WizardForm.TasksList.Checked[1] := IsAutostartRegistered();
+  if (CurPageID = wpSelectTasks) and (not AutostartTaskInitialized) then
+  begin
+    Index := WizardForm.TasksList.Items.IndexOf('Запускать PeriCharge при входе в Windows');
+    if Index >= 0 then
+      WizardForm.TasksList.Checked[Index] := IsAutostartRegistered();
+    AutostartTaskInitialized := True;
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
